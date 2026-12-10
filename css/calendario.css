@@ -202,26 +202,32 @@ body {
     -webkit-overflow-scrolling: touch;
 }
 
+/* Vista de escritorio intacta (7 columnas proporcionales al 100%) */
 .weekdays-header {
     display: grid;
-    grid-template-columns: repeat(7, minmax(160px, 1fr));
+    grid-template-columns: repeat(7, 1fr);
     background-color: #1e293b;
     color: #ffffff;
     text-align: center;
     font-weight: 600;
     font-size: 0.85rem;
     padding: 12px 0;
-    width: max-content;
-    min-width: 100%;
 }
 
 .calendar-grid {
     display: grid;
-    grid-template-columns: repeat(7, minmax(160px, 1fr));
+    grid-template-columns: repeat(7, 1fr);
     gap: 1px;
     background-color: #cbd5e1;
-    width: max-content;
-    min-width: 100%;
+}
+
+/* Solo en móvil (pantallas < 900px) se activa el ancho fijo para deslizar horizontalmente */
+@media (max-width: 900px) {
+    .weekdays-header,
+    .calendar-grid {
+        grid-template-columns: repeat(7, 165px);
+        width: max-content;
+    }
 }
 
 /* Celda de cada día (inspirada en tu plantilla pero interactiva) */
