@@ -204,20 +204,24 @@ body {
 
 .weekdays-header {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(160px, 1fr));
     background-color: #1e293b;
     color: #ffffff;
     text-align: center;
     font-weight: 600;
     font-size: 0.85rem;
     padding: 12px 0;
+    width: max-content;
+    min-width: 100%;
 }
 
 .calendar-grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(160px, 1fr));
     gap: 1px;
     background-color: #cbd5e1;
+    width: max-content;
+    min-width: 100%;
 }
 
 /* Celda de cada día (inspirada en tu plantilla pero interactiva) */
@@ -387,13 +391,6 @@ body {
 
 .audit-note.hidden {
     display: none;
-}
-
-@media (max-width: 900px) {
-    .weekdays-header,
-    .calendar-grid {
-        min-width: 980px;
-    }
 }
 
 /* Privacidad en tarjeta de Neto a Pagar */
