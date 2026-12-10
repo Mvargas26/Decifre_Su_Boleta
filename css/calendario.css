@@ -198,7 +198,8 @@ body {
     border-radius: 14px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
     border: 1px solid #cbd5e1;
-    overflow: hidden;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 .weekdays-header {
@@ -389,8 +390,10 @@ body {
 }
 
 @media (max-width: 900px) {
-    .weekdays-header { display: none; }
-    .calendar-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    .weekdays-header,
+    .calendar-grid {
+        min-width: 980px;
+    }
 }
 
 /* Privacidad en tarjeta de Neto a Pagar */
