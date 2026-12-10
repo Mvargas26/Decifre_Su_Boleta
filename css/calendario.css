@@ -65,7 +65,7 @@ body {
 
 /* Contenedor principal */
 .container {
-    max-width: 1280px;
+    max-width: 1480px;
     margin: 24px auto;
     padding: 0 20px;
 }
@@ -198,14 +198,14 @@ body {
     border-radius: 14px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
     border: 1px solid #cbd5e1;
-    overflow-x: auto;
+    overflow: hidden;
     -webkit-overflow-scrolling: touch;
 }
 
 /* Vista de escritorio intacta (7 columnas proporcionales al 100%) */
 .weekdays-header {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     background-color: #1e293b;
     color: #ffffff;
     text-align: center;
@@ -216,13 +216,18 @@ body {
 
 .calendar-grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 1px;
     background-color: #cbd5e1;
 }
 
 /* Solo en móvil (pantallas < 900px) se activa el ancho fijo para deslizar horizontalmente */
 @media (max-width: 900px) {
+    .calendar-wrapper {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
     .weekdays-header,
     .calendar-grid {
         grid-template-columns: repeat(7, 165px);
@@ -234,6 +239,7 @@ body {
 .day-cell {
     background-color: #ffffff;
     min-height: 165px;
+    min-width: 0;
     padding: 10px;
     display: flex;
     flex-direction: column;
