@@ -286,7 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             `;
         } else {
-            // Día libre o Turno 1 sin horas extras reportadas en boleta
+            // Día libre o sin horas extras reportadas en boleta
             cell.innerHTML = `
                 <div>
                     <div class="day-header">
@@ -296,7 +296,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="day-metrics">
                         <div class="metric-box">
                             <span class="metric-label" style="color:#64748b;">Turno</span>
-                            <span class="metric-val" style="color:#64748b;">L / T1</span>
+                            <span class="metric-val" style="color:#16a34a;">Libre</span>
                         </div>
                         <div class="metric-box">
                             <span class="metric-label" style="color:#64748b;">Horas</span>
