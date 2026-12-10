@@ -20,6 +20,20 @@
                 <input type="month" id="boleta-month" required>
             </div>
 
+            <div class="form-group">
+                <label>Días libres habituales (en Turno 1 sin extras):</label>
+                <div class="free-days-selector" id="free-days-selector">
+                    <label class="day-pill-check"><input type="checkbox" value="1"> Lun</label>
+                    <label class="day-pill-check"><input type="checkbox" value="2"> Mar</label>
+                    <label class="day-pill-check"><input type="checkbox" value="3"> Mié</label>
+                    <label class="day-pill-check"><input type="checkbox" value="4"> Jue</label>
+                    <label class="day-pill-check"><input type="checkbox" value="5" > Vie</label>
+                    <label class="day-pill-check"><input type="checkbox" value="6" > Sáb</label>
+                    <label class="day-pill-check"><input type="checkbox" value="0"> Dom</label>
+                </div>
+                <small class="help-text">Si un día laborable no trae extras en la boleta, se marcará como Turno 1 (8h).</small>
+            </div>
+
             <div class="date-range-box">
                 <span class="range-title">Rango de Corte de Horas Extras</span>
                 <div class="date-inputs">

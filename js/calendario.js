@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const periodoConfig = JSON.parse(savedPeriodo);
+    const freeDaysList = Array.isArray(periodoConfig.freeDays) ? periodoConfig.freeDays : [0, 6];
     const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Dic'];
 
     function formatCRC(amount) {
@@ -288,36 +289,74 @@ document.addEventListener('DOMContentLoaded', () => {
                     <textarea class="audit-note hidden" rows="2" placeholder="Ej: Me reportaron 2 y eran 4. Faltaron 2."></textarea>
                 </div>
             `;
-        } else {
-            // Día libre o sin horas extras reportadas en boleta
-            cell.innerHTML = `
-                <div>
-                    <div class="day-header">
-                        <span class="day-number" style="color:#64748b;">${current.getDate()}</span>
-                        <span class="day-month-tag">${monthShort}</span>
-                    </div>
-                    <div class="day-metrics">
-                        <div class="metric-box">
-                            <span class="metric-label" style="color:#64748b;">Turno</span>
-                            <span class="metric-val" style="color:#16a34a;">Libre</span>
-                        </div>
-                        <div class="metric-box">
-                            <span class="metric-label" style="color:#64748b;">Horas</span>
-                            <span class="metric-val" style="color:#64748b;">-</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="audit-footer">
-                    <select class="status-select status-neutral" data-date="${isoKey}">
-                        <option value="neutral" selected>⏳ Validar</option>
-                        <option value="ok">✔ Bien</option>
-                        <option value="bad">✖ Mal</option>
-                    </select>
-                    <textarea class="audit-note hidden" rows="2" placeholder="Ej: Me reportaron 2 y eran 4. Faltaron 2."></textarea>
-                </div>
-            `;
-        }
+       } else {
+            const isFreeDay = freeDaysList.includes(current.getDay());
 
+            if (isFreeDay) {
+                cell.className = 'day-cell free-day';
+                cell.innerHTML = `
+                    <div>
+                        <div class="day-header">
+                            <span class="day-number" style="color:#64748b;">${current.getDate()}</span>
+                            <span class="day-month-tag">${monthShort}</span>
+                        </div>
+                        <div class="day-metrics">
+                            <div class="metric-box">
+                                <span class="metric-label" style="color:#64748b;">Turno</span>
+                                <span class="metric-val" style="color:#16a34a;">Libre</span>
+                            </div>
+                            <div class="metric-box">
+                                <span class="metric-label" style="color:#64748b;">Horas</span>
+                                <span class="metric-val" style="color:#64748b;">-</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="audit-footer">
+                        <select class="status-select status-neutral" data-date="${isoKey}">
+                            <option value="neutral" selected>⏳ Validar</option>
+                            <option value="ok">✔ Bien</option>
+                            <option value="bad">✖ Mal</option>
+                        </select>
+                        <textarea class="audit-note hidden" rows="2" placeholder="Ej: Trabajé mi día libre y no lo reportaron."></textarea>
+                    </div>
+                `;
+            } else {
+                // Día laborable sin horas extras en boleta -> Turno 1 (8 horas ordinarias)
+                cell.className = 'day-cell';
+                cell.innerHTML = `
+                    <div>
+                        <div class="day-header">
+                            <span class="day-number">${current.getDate()}</span>
+                            <span class="day-month-tag">${monthShort}</span>
+                        </div>
+                        <div class="day-metrics">
+                            <div class="metric-box">
+                                <span class="metric-label">Turno</span>
+                                <span class="metric-val">1</span>
+                            </div>
+                            <div class="metric-box">
+                                <span class="metric-label">Horas</span>
+                                <span class="metric-val">8</span>
+                            </div>
+                        </div>
+                        <div class="day-breakdown">
+                            <div class="code-pill code-default" title="Jornada ordinaria diurna sin extras reportadas">
+                                <span>Jornada ordinaria</span>
+                                <strong>8h</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="audit-footer">
+                        <select class="status-select status-neutral" data-date="${isoKey}">
+                            <option value="neutral" selected>⏳ Validar</option>
+                            <option value="ok">✔ Bien</option>
+                            <option value="bad">✖ Mal</option>
+                        </select>
+                        <textarea class="audit-note hidden" rows="2" placeholder="Ej: Hice 2 extras este día y no salieron."></textarea>
+                    </div>
+                `;
+            }
+        }
         calendarGrid.appendChild(cell);
         current.setDate(current.getDate() + 1);
     }

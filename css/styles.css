@@ -322,3 +322,40 @@ input[type="date"]:focus {
     opacity: 0.55;
     pointer-events: none;
 }
+
+/* Selector de días libres en index.html */
+.free-days-selector {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.day-pill-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    background-color: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s;
+}
+
+.day-pill-check:has(input:checked) {
+    background-color: #dcfce7;
+    border-color: #86efac;
+    color: #166534;
+}
+
+.help-text {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: #64748b;
+}

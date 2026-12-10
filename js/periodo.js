@@ -53,6 +53,14 @@ document.addEventListener('DOMContentLoaded', () => {
         boletaMonthInput.value = data.boletaMonth;
         startDateInput.value = data.startDate;
         endDateInput.value = data.endDate;
+
+        // Restaurar días libres marcados si existían en la sesión
+        if (Array.isArray(data.freeDays)) {
+            document.querySelectorAll('#free-days-selector input[type="checkbox"]').forEach(cb => {
+                cb.checked = data.freeDays.includes(parseInt(cb.value, 10));
+            });
+        }
+
         updateSummary();
     } else {
         const today = new Date();
@@ -77,10 +85,16 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        // Capturar los días libres seleccionados (ej. [5, 6] para Viernes y Sábado)
+        const selectedFreeDays = Array.from(
+            document.querySelectorAll('#free-days-selector input[type="checkbox"]:checked')
+        ).map(cb => parseInt(cb.value, 10));
+
         const periodoConfig = {
             boletaMonth: boletaMonthInput.value,
             startDate: startDateInput.value,
-            endDate: endDateInput.value
+            endDate: endDateInput.value,
+            freeDays: selectedFreeDays
         };
 
         sessionStorage.setItem('boletaPeriodo', JSON.stringify(periodoConfig));
