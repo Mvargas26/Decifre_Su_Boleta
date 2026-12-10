@@ -88,8 +88,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const dataTarifa = tarifasReales[code];
             const chip = document.createElement('span');
 
-            if (dataTarifa && dataTarifa.cantidad > 0) {
-                chip.className = `rate-chip is-${info.tipo}`;
+           if (dataTarifa && dataTarifa.cantidad > 0) {
+                chip.className = `rate-chip code-${code}`;
                 chip.innerHTML = `<strong>${code}</strong> - ${info.nombre}: <u>${formatCRC(dataTarifa.valorHora)}/h</u>`;
                 chip.title = `${dataTarifa.cantidad} hrs pagadas = ${formatCRC(dataTarifa.importe)}`;
             } else {
@@ -249,12 +249,15 @@ document.addEventListener('DOMContentLoaded', () => {
             // Total horas del día: 8h ordinarias + horas extra bitácora (igual que en tu plantilla: ej. 8 + 11 = 19)
             const totalDayWorked = record.baseHours + record.extraHours;
 
-           const pillsHTML = record.items.map(item => `
-                <div class="code-pill is-${item.tipo}" title="${item.code} - ${item.nombreCorto} (${item.desc})">
-                    <span><strong>${item.code}</strong> - ${item.nombreCorto}</span>
-                    <strong>+${item.hours}h</strong>
-                </div>
-            `).join('');
+            const pillsHTML = record.items.map(item => {
+                const pillColor = CATALOGO_HORAS[item.code] ? `code-${item.code}` : 'code-default';
+                return `
+                    <div class="code-pill ${pillColor}" title="${item.code} - ${item.nombreCorto} (${item.desc})">
+                        <span><strong>${item.code}</strong> - ${item.nombreCorto}</span>
+                        <strong>+${item.hours}h</strong>
+                    </div>
+                `;
+            }).join('');
 
             cell.innerHTML = `
                 <div>

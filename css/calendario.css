@@ -435,3 +435,65 @@ body {
 .status-select option[value="bad"] {
     color: #991b1b;
 }
+
+/* Paleta de colores únicos por código (Referencias y Celdas del Calendario) */
+.rate-chip.code-0101, .code-pill.code-0101 {
+    background-color: #d1fae5; /* Verde Esmeralda */
+    color: #065f46;
+    border: 1px solid #6ee7b7;
+}
+
+.rate-chip.code-0102, .code-pill.code-0102 {
+    background-color: #ccfbf1; /* Turquesa / Teal */
+    color: #115e59;
+    border: 1px solid #5eead4;
+}
+
+.rate-chip.code-0103, .code-pill.code-0103 {
+    background-color: #fef3c7; /* Ámbar / Amarillo cálido */
+    color: #92400e;
+    border: 1px solid #fcd34d;
+}
+
+.rate-chip.code-0104, .code-pill.code-0104 {
+    background-color: #ffedd5; /* Naranja suave */
+    color: #9a3412;
+    border: 1px solid #fdba74;
+}
+
+.rate-chip.code-0108, .code-pill.code-0108 {
+    background-color: #dbeafe; /* Azul Cielo */
+    color: #1e40af;
+    border: 1px solid #93c5fd;
+}
+
+.rate-chip.code-0131, .code-pill.code-0131 {
+    background-color: #e0e7ff; /* Índigo */
+    color: #3730a3;
+    border: 1px solid #a5b4fc;
+}
+
+.rate-chip.code-0132, .code-pill.code-0132 {
+    background-color: #fce7f3; /* Rosa / Magenta */
+    color: #9d174d;
+    border: 1px solid #f9a8d4;
+}
+
+.rate-chip.code-0134, .code-pill.code-0134 {
+    background-color: #f3e8ff; /* Púrpura / Violeta */
+    color: #6b21a8;
+    border: 1px solid #d8b4fe;
+}
+
+.rate-chip.code-0135, .code-pill.code-0135 {
+    background-color: #cffafe; /* Cian */
+    color: #155e75;
+    border: 1px solid #67e8f9;
+}
+
+/* Color por defecto si apareciera un código nuevo no catalogado */
+.rate-chip.code-default, .code-pill.code-default {
+    background-color: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+}
