@@ -23,15 +23,17 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('cal-title').textContent = `Calendario de Auditoría • Boleta ${periodoConfig.boletaMonth}`;
     document.getElementById('cal-subtitle').textContent = `Período de corte analizado: ${formatReadableDate(periodoConfig.startDate)} al ${formatReadableDate(periodoConfig.endDate)}`;
 
-    // Catálogo oficial de códigos y nombres definidos por ti
+    // Catálogo oficial de códigos y nombres
     const CATALOGO_HORAS = {
         '0101': { nombre: 'Sencilla Diurna', pdfLabel: 'Extras Sencillas Diurnas', tipo: 'double' },
         '0102': { nombre: 'Sencilla Nocturna', pdfLabel: 'Extras Sencillas Noct.', tipo: 'extra' },
         '0103': { nombre: 'Vez y med. Diurna', pdfLabel: 'Extras Vez Y Media Diurn.', tipo: 'extra' },
         '0104': { nombre: 'Vez y med. Noct.', pdfLabel: 'Extras Vez Y Media Noct.', tipo: 'extra' },
         '0108': { nombre: 'Fija Nocturna', pdfLabel: 'Extras Fijas Nocturnas', tipo: 'turno' },
+        '0131': { nombre: 'Vez y med. Mixta', pdfLabel: 'Extras Vez y Media Mixtas', tipo: 'extra' },
         '0132': { nombre: 'Doble Diurna', pdfLabel: 'Extras 1.5 Dobles Diurnas', tipo: 'double' },
-        '0134': { nombre: 'Doble Nocturna', pdfLabel: 'Extras 1.5 Dobles Nocturn', tipo: 'double' }
+        '0134': { nombre: 'Doble Nocturna', pdfLabel: 'Extras 1.5 Dobles Nocturn', tipo: 'double' },
+        '0135': { nombre: 'Fija Mixta', pdfLabel: 'Extras Fijas Mixtas', tipo: 'turno' }
     };
 
     // --- 1. PARSER DEL TEXTO DEL PDF DE RECOPE ---
@@ -98,14 +100,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // Extraer registros diarios de horas extras de la página 2
-        const regexDetalle = /\b(0101|0102|0103|0104|0108|0132|0134)\b\s+([A-Za-z0-9ÁÉÍÓÚÑáéíóúñ.\s]+?)\s+(\d{2})\.(\d{2})\.(\d{4})\s+(\d+[.,]\d{2})\s+Horas/g;
+        const regexDetalle = /\b(\d{4})\b\s+([A-Za-z0-9ÁÉÍÓÚÑáéíóúñ.\s]+?)\s+(\d{2})\.(\d{2})\.(\d{4})\s+(\d+[.,]\d{2})\s+Horas/g;
 
         const dailyMap = {};
         let totalExtrasHrs = 0;
         let totalTurnosHrs = 0;
 
         let match;
-        while ((match = regexDetalle.exec(text)) !== null) {
+     while ((match = regexDetalle.exec(text)) !== null) {
             const code = match[1];
             const desc = match[2].trim();
             const day = match[3];
@@ -134,7 +136,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 tipo: infoCatalogo.tipo
             });
 
-            if (code === '0108') {
+            // 0108 (Fija Nocturna) y 0135 (Fija Mixta) corresponden a extras fijas de turno
+            if (code === '0108' || code === '0135') {
                 dailyMap[isoDate].turnoHours += hours;
                 totalTurnosHrs += hours;
             } else {
@@ -146,25 +149,33 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        // Inferir turno del día
+       // Inferir turno del día (ahora distingue Turno 2 Mixto cuando hay 0135)
         Object.keys(dailyMap).forEach(dateKey => {
             const d = dailyMap[dateKey];
+            const has0135 = d.items.some(i => i.code === '0135');
+            const has0131 = d.items.some(i => i.code === '0131');
             const has0108 = d.items.some(i => i.code === '0108');
             const has0104 = d.items.some(i => i.code === '0104');
             const has0103 = d.items.some(i => i.code === '0103');
 
-            if (has0108 && has0104) d.inferredShift = '2 / 3';
-            else if (has0108) d.inferredShift = '2 / 3';
-            else if (has0103) d.inferredShift = '1';
-            else if (has0104) d.inferredShift = '3';
+            if (has0135 || has0131) d.inferredShift = '2';      // Turno 2 (Mixto)
+            else if (has0108) d.inferredShift = '2 / 3';       // Turno Mixto o Nocturno
+            else if (has0103) d.inferredShift = '1';           // Turno 1 (Diurno)
+            else if (has0104) d.inferredShift = '3';           // Turno 3 (Nocturno)
             else d.inferredShift = 'Esp.';
         });
 
         // Calcular dinero real usando las tarifas extraídas de la página 1
-        const moneyTurnos = tarifasReales['0108'] ? tarifasReales['0108'].importe : 0;
+        let moneyTurnos = 0;
+        ['0108', '0135'].forEach(c => {
+            if (tarifasReales[c]) moneyTurnos += tarifasReales[c].importe;
+        });
+
         let moneyExtras = 0;
-        ['0101', '0102', '0103', '0104', '0132', '0134'].forEach(c => {
-            if (tarifasReales[c]) moneyExtras += tarifasReales[c].importe;
+        Object.keys(tarifasReales).forEach(c => {
+            if (c !== '0108' && c !== '0135' && tarifasReales[c]) {
+                moneyExtras += tarifasReales[c].importe;
+            }
         });
 
         // Actualizar tarjetas superiores
