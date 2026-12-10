@@ -1,0 +1,332 @@
+document.addEventListener('DOMContentLoaded', () => {
+    const savedPeriodo = sessionStorage.getItem('boletaPeriodo');
+    const rawText = sessionStorage.getItem('boletaRawText');
+
+    if (!savedPeriodo || !rawText) {
+        window.location.href = 'index.html';
+        return;
+    }
+
+    const periodoConfig = JSON.parse(savedPeriodo);
+    const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Dic'];
+
+    function formatCRC(amount) {
+        return '₡' + amount.toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatReadableDate(isoStr) {
+        const [y, m, d] = isoStr.split('-');
+        return `${d}/${m}/${y}`;
+    }
+
+    // Actualizar encabezados
+    document.getElementById('cal-title').textContent = `Calendario de Auditoría • Boleta ${periodoConfig.boletaMonth}`;
+    document.getElementById('cal-subtitle').textContent = `Período de corte analizado: ${formatReadableDate(periodoConfig.startDate)} al ${formatReadableDate(periodoConfig.endDate)}`;
+
+    // Catálogo oficial de códigos y nombres definidos por ti
+    const CATALOGO_HORAS = {
+        '0101': { nombre: 'Sencilla Diurna', pdfLabel: 'Extras Sencillas Diurnas', tipo: 'double' },
+        '0102': { nombre: 'Sencilla Nocturna', pdfLabel: 'Extras Sencillas Noct.', tipo: 'extra' },
+        '0103': { nombre: 'Vez y med. Diurna', pdfLabel: 'Extras Vez Y Media Diurn.', tipo: 'extra' },
+        '0104': { nombre: 'Vez y med. Noct.', pdfLabel: 'Extras Vez Y Media Noct.', tipo: 'extra' },
+        '0108': { nombre: 'Fija Nocturna', pdfLabel: 'Extras Fijas Nocturnas', tipo: 'turno' },
+        '0132': { nombre: 'Doble Diurna', pdfLabel: 'Extras 1.5 Dobles Diurnas', tipo: 'double' },
+        '0134': { nombre: 'Doble Nocturna', pdfLabel: 'Extras 1.5 Dobles Nocturn', tipo: 'double' }
+    };
+
+    // --- 1. PARSER DEL TEXTO DEL PDF DE RECOPE ---
+    function parseBoletaText(text) {
+        const parseCRNum = (str) => str ? parseFloat(str.replace(/\./g, '').replace(',', '.')) : 0;
+
+        // Extraer datos del empleado
+        const empMatch = text.match(/Nombre y Apellido:\s*([A-Za-zÁÉÍÓÚÑáéíóúñ\s]+?)(?=Cédula:|Centro|Salario|$)/i);
+        if (empMatch && empMatch[1].trim()) {
+            document.getElementById('employee-badge').textContent = `👤 ${empMatch[1].trim()}`;
+        }
+
+        // Extraer Totales (Total Ingreso y Neto a pagar)
+        const brutoMatch = text.match(/Total Ingreso\s+([\d.,]+)/i);
+        const netoMatch = text.match(/Neto a pagar\s+([\d.,]+)/i);
+        const brutoTotal = brutoMatch ? parseCRNum(brutoMatch[1]) : 0;
+        const netoTotal = netoMatch ? parseCRNum(netoMatch[1]) : 0;
+
+        // Extraer de la parte superior (Ingresos) el monto y cantidad para calcular la tarifa real por hora
+        // Aislamos la página 1 para no confundir con el detalle de la página 2
+        const page1Text = text.split('--- PAGINA 2 ---')[0] || text;
+        const tarifasReales = {};
+
+        Object.keys(CATALOGO_HORAS).forEach(code => {
+            const info = CATALOGO_HORAS[code];
+            // Escapar puntos en el texto de búsqueda de la boleta
+            const escapedLabel = info.pdfLabel.replace(/\./g, '\\.?');
+            // Busca: "Extras Vez Y Media Noct. 51,00 214.649,31"
+            const regexTop = new RegExp(`${escapedLabel}\\s+(\\d+[.,]\\d{2})\\s+([\\d.,]+)`, 'i');
+            const matchTop = page1Text.match(regexTop);
+
+            if (matchTop) {
+                const cantidad = parseCRNum(matchTop[1]);
+                const importe = parseCRNum(matchTop[2]);
+                const valorHora = cantidad > 0 ? (importe / cantidad) : 0;
+                tarifasReales[code] = {
+                    cantidad,
+                    importe,
+                    valorHora
+                };
+            } else {
+                tarifasReales[code] = null;
+            }
+        });
+
+        // Pintar la barra superior de Referencias con Código + Nombre + Valor Hora calculado
+        const legendItemsEl = document.getElementById('legend-items');
+        legendItemsEl.innerHTML = '';
+
+        Object.keys(CATALOGO_HORAS).forEach(code => {
+            const info = CATALOGO_HORAS[code];
+            const dataTarifa = tarifasReales[code];
+            const chip = document.createElement('span');
+
+            if (dataTarifa && dataTarifa.cantidad > 0) {
+                chip.className = `rate-chip is-${info.tipo}`;
+                chip.innerHTML = `<strong>${code}</strong> - ${info.nombre}: <u>${formatCRC(dataTarifa.valorHora)}/h</u>`;
+                chip.title = `${dataTarifa.cantidad} hrs pagadas = ${formatCRC(dataTarifa.importe)}`;
+            } else {
+                chip.className = 'rate-chip is-empty';
+                chip.innerHTML = `<strong>${code}</strong> - ${info.nombre}: -`;
+            }
+            legendItemsEl.appendChild(chip);
+        });
+
+        // Extraer registros diarios de horas extras de la página 2
+        const regexDetalle = /\b(0101|0102|0103|0104|0108|0132|0134)\b\s+([A-Za-z0-9ÁÉÍÓÚÑáéíóúñ.\s]+?)\s+(\d{2})\.(\d{2})\.(\d{4})\s+(\d+[.,]\d{2})\s+Horas/g;
+
+        const dailyMap = {};
+        let totalExtrasHrs = 0;
+        let totalTurnosHrs = 0;
+
+        let match;
+        while ((match = regexDetalle.exec(text)) !== null) {
+            const code = match[1];
+            const desc = match[2].trim();
+            const day = match[3];
+            const month = match[4];
+            const year = match[5];
+            const hours = parseFloat(match[6].replace(',', '.'));
+            const isoDate = `${year}-${month}-${day}`;
+
+            if (!dailyMap[isoDate]) {
+                dailyMap[isoDate] = {
+                    items: [],
+                    turnoHours: 0,
+                    extraHours: 0,
+                    baseHours: 8,
+                    inferredShift: 'L'
+                };
+            }
+
+            const infoCatalogo = CATALOGO_HORAS[code] || { nombre: desc, tipo: 'extra' };
+
+            dailyMap[isoDate].items.push({
+                code,
+                nombreCorto: infoCatalogo.nombre,
+                desc,
+                hours,
+                tipo: infoCatalogo.tipo
+            });
+
+            if (code === '0108') {
+                dailyMap[isoDate].turnoHours += hours;
+                totalTurnosHrs += hours;
+            } else {
+                if (code === '0101' && hours === 8) {
+                    dailyMap[isoDate].baseHours = 0;
+                }
+                dailyMap[isoDate].extraHours += hours;
+                totalExtrasHrs += hours;
+            }
+        }
+
+        // Inferir turno del día
+        Object.keys(dailyMap).forEach(dateKey => {
+            const d = dailyMap[dateKey];
+            const has0108 = d.items.some(i => i.code === '0108');
+            const has0104 = d.items.some(i => i.code === '0104');
+            const has0103 = d.items.some(i => i.code === '0103');
+
+            if (has0108 && has0104) d.inferredShift = '2 / 3';
+            else if (has0108) d.inferredShift = '2 / 3';
+            else if (has0103) d.inferredShift = '1';
+            else if (has0104) d.inferredShift = '3';
+            else d.inferredShift = 'Esp.';
+        });
+
+        // Calcular dinero real usando las tarifas extraídas de la página 1
+        const moneyTurnos = tarifasReales['0108'] ? tarifasReales['0108'].importe : 0;
+        let moneyExtras = 0;
+        ['0101', '0102', '0103', '0104', '0132', '0134'].forEach(c => {
+            if (tarifasReales[c]) moneyExtras += tarifasReales[c].importe;
+        });
+
+        // Actualizar tarjetas superiores
+        document.getElementById('stat-extras-hrs').textContent = `${totalExtrasHrs} hrs`;
+        document.getElementById('stat-extras-money').textContent = moneyExtras > 0 ? formatCRC(moneyExtras) : 'Bitácora + Feriados';
+        document.getElementById('stat-turnos-hrs').textContent = `${totalTurnosHrs} hrs`;
+        document.getElementById('stat-turnos-money').textContent = formatCRC(moneyTurnos);
+        document.getElementById('stat-total-hrs').textContent = `${totalExtrasHrs + totalTurnosHrs} hrs`;
+
+        // Privacidad en Neto a Pagar
+        const statNetoEl = document.getElementById('stat-neto');
+        const statBrutoEl = document.getElementById('stat-bruto');
+        const btnToggleNeto = document.getElementById('btn-toggle-neto');
+
+        const textoNetoReal = netoTotal > 0 ? formatCRC(netoTotal) : 'Ver PDF';
+        const textoBrutoReal = brutoTotal > 0 ? `Bruto: ${formatCRC(brutoTotal)}` : 'Detalle extraído';
+        let montosVisibles = false;
+
+        statNetoEl.textContent = '₡••••••';
+        statBrutoEl.textContent = 'Bruto: ₡••••••';
+
+        btnToggleNeto.addEventListener('click', () => {
+            if (!montosVisibles) {
+                const confirmado = confirm('🔒 Información confidencial\n\n¿Confirmas que deseas mostrar el Salario Neto y Bruto en pantalla?');
+                if (!confirmado) return;
+
+                statNetoEl.textContent = textoNetoReal;
+                statBrutoEl.textContent = textoBrutoReal;
+                btnToggleNeto.textContent = '🙈 Ocultar';
+                montosVisibles = true;
+            } else {
+                statNetoEl.textContent = '₡••••••';
+                statBrutoEl.textContent = 'Bruto: ₡••••••';
+                btnToggleNeto.textContent = '👁️ Mostrar';
+                montosVisibles = false;
+            }
+        });
+
+        return dailyMap;
+    }
+
+    const dailyRecords = parseBoletaText(rawText);
+
+    // --- 2. RENDERIZADO DEL CALENDARIO POR RANGO DE FECHAS ---
+    const calendarGrid = document.getElementById('calendar-grid');
+    const startDate = new Date(periodoConfig.startDate + 'T00:00:00');
+    const endDate = new Date(periodoConfig.endDate + 'T00:00:00');
+
+    // Rellenar espacios vacíos antes del primer día de la semana (Lunes = 0 ... Domingo = 6)
+    const firstDayOfWeek = (startDate.getDay() + 6) % 7;
+    for (let i = 0; i < firstDayOfWeek; i++) {
+        const pad = document.createElement('div');
+        pad.className = 'day-cell empty-pad';
+        calendarGrid.appendChild(pad);
+    }
+    
+    // Iterar día por día desde startDate hasta endDate
+    let current = new Date(startDate);
+    while (current <= endDate) {
+        const y = current.getFullYear();
+        const m = String(current.getMonth() + 1).padStart(2, '0');
+        const d = String(current.getDate()).padStart(2, '0');
+        const isoKey = `${y}-${m}-${d}`;
+        const monthShort = monthNames[current.getMonth()];
+
+        const record = dailyRecords[isoKey];
+        const cell = document.createElement('div');
+        cell.className = record ? 'day-cell' : 'day-cell free-day';
+
+        if (record) {
+            // Total horas del día: 8h ordinarias + horas extra bitácora (igual que en tu plantilla: ej. 8 + 11 = 19)
+            const totalDayWorked = record.baseHours + record.extraHours;
+
+           const pillsHTML = record.items.map(item => `
+                <div class="code-pill is-${item.tipo}" title="${item.code} - ${item.nombreCorto} (${item.desc})">
+                    <span><strong>${item.code}</strong> - ${item.nombreCorto}</span>
+                    <strong>+${item.hours}h</strong>
+                </div>
+            `).join('');
+
+            cell.innerHTML = `
+                <div>
+                    <div class="day-header">
+                        <span class="day-number">${current.getDate()}</span>
+                        <span class="day-month-tag">${monthShort}</span>
+                    </div>
+                    <div class="day-metrics">
+                        <div class="metric-box">
+                            <span class="metric-label">Turno</span>
+                            <span class="metric-val">${record.inferredShift}</span>
+                        </div>
+                        <div class="metric-box">
+                            <span class="metric-label">Horas</span>
+                            <span class="metric-val">${totalDayWorked}</span>
+                        </div>
+                    </div>
+                    <div class="day-breakdown">
+                        ${pillsHTML}
+                    </div>
+                </div>
+                <div class="audit-footer">
+                    <select class="status-select status-neutral" data-date="${isoKey}">
+                        <option value="neutral" selected>⏳ Validar</option>
+                        <option value="ok">✔ Bien</option>
+                        <option value="bad">✖ Mal</option>
+                    </select>
+                    <textarea class="audit-note hidden" rows="2" placeholder="Ej: Me reportaron 2 y eran 4. Faltaron 2."></textarea>
+                </div>
+            `;
+        } else {
+            // Día libre o Turno 1 sin horas extras reportadas en boleta
+            cell.innerHTML = `
+                <div>
+                    <div class="day-header">
+                        <span class="day-number" style="color:#64748b;">${current.getDate()}</span>
+                        <span class="day-month-tag">${monthShort}</span>
+                    </div>
+                    <div class="day-metrics">
+                        <div class="metric-box">
+                            <span class="metric-label" style="color:#64748b;">Turno</span>
+                            <span class="metric-val" style="color:#64748b;">L / T1</span>
+                        </div>
+                        <div class="metric-box">
+                            <span class="metric-label" style="color:#64748b;">Horas</span>
+                            <span class="metric-val" style="color:#64748b;">-</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="audit-footer">
+                    <select class="status-select status-neutral" data-date="${isoKey}">
+                        <option value="neutral" selected>⏳ Validar</option>
+                        <option value="ok">✔ Bien</option>
+                        <option value="bad">✖ Mal</option>
+                    </select>
+                    <textarea class="audit-note hidden" rows="2" placeholder="Ej: Me reportaron 2 y eran 4. Faltaron 2."></textarea>
+                </div>
+            `;
+        }
+
+        calendarGrid.appendChild(cell);
+        current.setDate(current.getDate() + 1);
+    }
+
+    // --- 3. INTERACTIVIDAD DE AUDITORÍA (BIEN / MAL + NOTAS) ---
+    calendarGrid.addEventListener('change', (e) => {
+        if (e.target.classList.contains('status-select')) {
+            const select = e.target;
+            const noteArea = select.nextElementSibling;
+
+            select.classList.remove('status-ok', 'status-bad', 'status-neutral');
+
+            if (select.value === 'bad') {
+                select.classList.add('status-bad');
+                noteArea.classList.remove('hidden');
+                noteArea.focus();
+            } else if (select.value === 'ok') {
+                select.classList.add('status-ok');
+                noteArea.classList.add('hidden');
+            } else {
+                select.classList.add('status-neutral');
+                noteArea.classList.add('hidden');
+            }
+        }
+    });
+});

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Descifre su Boleta - Selección de Período</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+    <div class="card">
+        <div class="step-badge">Paso 1 de 2</div>
+        <div class="header-icon">📅</div>
+        <h1>Período de la Boleta</h1>
+        <p class="subtitle">Selecciona el mes de pago y verifica el rango de fechas que abarcan las horas extras para armar tu calendario.</p>
+
+        <form id="period-form">
+            <div class="form-group">
+                <label for="boleta-month">Mes y Año de la Boleta</label>
+                <input type="month" id="boleta-month" required>
+            </div>
+
+            <div class="date-range-box">
+                <span class="range-title">Rango de Corte de Horas Extras</span>
+                <div class="date-inputs">
+                    <div class="form-group">
+                        <label for="start-date">Desde (Mes anterior)</label>
+                        <input type="date" id="start-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="end-date">Hasta (Corte actual)</label>
+                        <input type="date" id="end-date" required>
+                    </div>
+                </div>
+                <p class="range-summary" id="range-summary">Selecciona un mes para calcular el corte automático.</p>
+            </div>
+
+            <button type="submit" class="btn-submit ready">Continuar a subir PDF ➔</button>
+        </form>
+    </div>
+
+    <script src="js/periodo.js"></script>
+</body>
+</html>

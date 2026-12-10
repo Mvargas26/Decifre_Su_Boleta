@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Descifre su Boleta - Calendario de Auditoría</title>
+    <link rel="stylesheet" href="css/calendario.css">
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="top-bar-left">
+            <a href="subir.html" class="btn-nav">← Subir otra boleta</a>
+            <div class="title-group">
+                <h1 id="cal-title">Auditoría de Boleta</h1>
+                <p id="cal-subtitle">Cargando período...</p>
+            </div>
+        </div>
+        <div class="top-bar-right" id="employee-badge">
+            <!-- Se llena dinámicamente con el nombre/empleado si viene en el PDF -->
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Tarjetas de Resumen Rápido -->
+        <section class="summary-grid">
+            <div class="stat-card">
+                <span class="stat-label">Extras realizadas</span>
+                <span class="stat-value" id="stat-extras-hrs">0 hrs</span>
+                <span class="stat-sub" id="stat-extras-money">₡0,00</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Extras de los turnos (Cód. 0108)</span>
+                <span class="stat-value" id="stat-turnos-hrs">0 hrs</span>
+                <span class="stat-sub" id="stat-turnos-money">₡0,00</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Total Horas Liquidadas</span>
+                <span class="stat-value" id="stat-total-hrs">0 hrs</span>
+                <span class="stat-sub">En boleta de pago</span>
+            </div>
+          <div class="stat-card highlight">
+                <div class="stat-header-row">
+                    <span class="stat-label">Neto a Pagar Boleta</span>
+                    <button type="button" class="btn-toggle-privacy" id="btn-toggle-neto" title="Mostrar u ocultar montos">
+                        👁️ Mostrar
+                    </button>
+                </div>
+                <span class="stat-value" id="stat-neto">₡••••••</span>
+                <span class="stat-sub" id="stat-bruto">Bruto: ₡••••••</span>
+            </div>
+        </section>
+
+       <!-- Leyenda Dinámica de Códigos y Tarifas Reales de la Boleta -->
+        <section class="legend-bar" id="legend-bar">
+            <span class="legend-title">Tarifas reales de esta boleta (Monto ÷ Cantidad):</span>
+            <div class="legend-items" id="legend-items">
+                <!-- Se genera automáticamente desde calendario.js -->
+            </div>
+        </section>
+
+        <!-- Cuadrícula Dinámica del Calendario -->
+        <section class="calendar-wrapper">
+            <div class="weekdays-header">
+                <div>Lunes</div>
+                <div>Martes</div>
+                <div>Miércoles</div>
+                <div>Jueves</div>
+                <div>Viernes</div>
+                <div>Sábado</div>
+                <div>Domingo</div>
+            </div>
+            <div class="calendar-grid" id="calendar-grid">
+                <!-- Las tarjetas de cada día se generan desde calendario.js -->
+            </div>
+        </section>
+    </main>
+
+    <script src="js/calendario.js"></script>
+</body>
+</html>

@@ -1,0 +1,437 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+body {
+    background-color: #f0f4f8;
+    color: #1e293b;
+    padding-bottom: 40px;
+}
+
+/* Barra superior */
+.top-bar {
+    background: #ffffff;
+    padding: 16px 32px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.top-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.btn-nav {
+    text-decoration: none;
+    background-color: #f1f5f9;
+    color: #334155;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: background-color 0.2s;
+}
+
+.btn-nav:hover {
+    background-color: #e2e8f0;
+}
+
+.title-group h1 {
+    font-size: 1.35rem;
+    color: #0f172a;
+}
+
+.title-group p {
+    font-size: 0.88rem;
+    color: #64748b;
+}
+
+.top-bar-right {
+    font-size: 0.85rem;
+    background: #eff6ff;
+    color: #1e40af;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+/* Contenedor principal */
+.container {
+    max-width: 1280px;
+    margin: 24px auto;
+    padding: 0 20px;
+}
+
+/* Tarjetas de resumen superior */
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    background: #ffffff;
+    padding: 18px 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    border: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-card.highlight {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    color: #ffffff;
+    border: none;
+}
+
+.stat-label {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 600;
+    color: #64748b;
+    margin-bottom: 6px;
+}
+
+.stat-card.highlight .stat-label {
+    color: #bfdbfe;
+}
+
+.stat-value {
+    font-size: 1.55rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.stat-sub {
+    font-size: 0.85rem;
+    color: #475569;
+}
+
+.stat-card.highlight .stat-sub {
+    color: #dbeafe;
+}
+
+/* Leyenda dinámica de tarifas */
+.legend-bar {
+    background: #ffffff;
+    padding: 14px 18px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 0.82rem;
+    border: 1px solid #e2e8f0;
+}
+
+.legend-title {
+    font-weight: 700;
+    color: #1e293b;
+    font-size: 0.85rem;
+}
+
+.legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rate-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-weight: 600;
+    border: 1px solid transparent;
+}
+
+.rate-chip.is-extra {
+    background-color: #fef3c7;
+    color: #92400e;
+    border-color: #fde68a;
+}
+
+.rate-chip.is-turno {
+    background-color: #dbeafe;
+    color: #1e40af;
+    border-color: #bfdbfe;
+}
+
+.rate-chip.is-double {
+    background-color: #fae8ff;
+    color: #86198f;
+    border-color: #f5d0fe;
+}
+
+.rate-chip.is-empty {
+    background-color: #f8fafc;
+    color: #94a3b8;
+    border-color: #e2e8f0;
+}
+
+.badge {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 600;
+}
+
+.badge-t1 { background: #fef3c7; color: #92400e; }
+.badge-t23 { background: #dbeafe; color: #1e40af; }
+.badge-double { background: #fae8ff; color: #86198f; }
+.badge-free { background: #f1f5f9; color: #64748b; }
+
+/* Calendario */
+.calendar-wrapper {
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+    border: 1px solid #cbd5e1;
+    overflow: hidden;
+}
+
+.weekdays-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background-color: #1e293b;
+    color: #ffffff;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.85rem;
+    padding: 12px 0;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1px;
+    background-color: #cbd5e1;
+}
+
+/* Celda de cada día (inspirada en tu plantilla pero interactiva) */
+.day-cell {
+    background-color: #ffffff;
+    min-height: 165px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: background-color 0.2s;
+}
+
+.day-cell.empty-pad {
+    background-color: #f8fafc;
+}
+
+.day-cell.free-day {
+    background-color: #f8fafc;
+}
+
+.day-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+}
+
+.day-number {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #1d4ed8;
+}
+
+.day-month-tag {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #64748b;
+    background: #f1f5f9;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+/* Fila Turno y Horas */
+.day-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.metric-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 4px;
+}
+
+.metric-label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #2563eb;
+}
+
+.metric-val {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+/* Desglose de códigos del día */
+.day-breakdown {
+    font-size: 0.76rem;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-bottom: 8px;
+}
+
+/* Ajuste dentro de cada día para mostrar Código + Nombre */
+.code-pill {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-weight: 500;
+    font-size: 0.72rem;
+}
+
+.code-pill span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.code-pill.is-turno {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+.code-pill.is-extra {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.code-pill.is-double {
+    background-color: #fae8ff;
+    color: #86198f;
+}
+
+/* Selector de estado (Bien / Mal) y nota de auditoría como en tu imagen */
+.audit-footer {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.status-select {
+    width: 100%;
+    padding: 4px 6px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border: 1px solid #cbd5e1;
+    cursor: pointer;
+    text-align: center;
+}
+
+.status-select.status-ok {
+    background-color: #dcfce7;
+    color: #166534;
+    border-color: #86efac;
+}
+
+.status-select.status-bad {
+    background-color: #991b1b;
+    color: #ffffff;
+    border-color: #7f1d1d;
+}
+
+.status-select.status-neutral {
+    background-color: #f1f5f9;
+    color: #475569;
+}
+
+.audit-note {
+    width: 100%;
+    font-size: 0.74rem;
+    padding: 4px 6px;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    resize: none;
+    color: #1e293b;
+    background: #fffbeb;
+    font-family: inherit;
+}
+
+.audit-note.hidden {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .weekdays-header { display: none; }
+    .calendar-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+}
+
+/* Privacidad en tarjeta de Neto a Pagar */
+.stat-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.stat-header-row .stat-label {
+    margin-bottom: 0;
+}
+
+.btn-toggle-privacy {
+    background-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-toggle-privacy:hover {
+    background-color: rgba(255, 255, 255, 0.3);
+}
+/* Estilo de opciones internas del selector Validar */
+.status-select option {
+    background-color: #ffffff;
+    color: #1e293b;
+    font-weight: 600;
+}
+
+.status-select option[value="ok"] {
+    color: #166534;
+}
+
+.status-select option[value="bad"] {
+    color: #991b1b;
+}
