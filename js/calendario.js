@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '0135': { nombre: 'Fija Mixta', pdfLabel: 'Extras Fijas Mixtas', tipo: 'turno' }
     };
 
-    // --- 1. PARSER DEL TEXTO DEL PDF DE RECOPE ---
+ // --- 1. PARSER DEL TEXTO DEL PDF DE RECOPE ---
     function parseBoletaText(text) {
         const parseCRNum = (str) => str ? parseFloat(str.replace(/\./g, '').replace(',', '.')) : 0;
 
@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const dataTarifa = tarifasReales[code];
             const chip = document.createElement('span');
 
-           if (dataTarifa && dataTarifa.cantidad > 0) {
+            if (dataTarifa && dataTarifa.cantidad > 0) {
                 chip.className = `rate-chip code-${code}`;
                 chip.innerHTML = `<strong>${code}</strong> - ${info.nombre}: <u>${formatCRC(dataTarifa.valorHora)}/h</u>`;
                 chip.title = `${dataTarifa.cantidad} hrs pagadas = ${formatCRC(dataTarifa.importe)}`;
@@ -108,7 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let totalTurnosHrs = 0;
 
         let match;
-     while ((match = regexDetalle.exec(text)) !== null) {
+        while ((match = regexDetalle.exec(text)) !== null) {
             const code = match[1];
             const desc = match[2].trim();
             const day = match[3];
@@ -150,21 +150,136 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-       // Inferir turno del día (ahora distingue Turno 2 Mixto cuando hay 0135)
+        // --- DEDUCCIÓN DE TURNOS POR SEMANA OPERATIVA Y CICLO ROTATIVO (3 -> 2 -> 1 -> 3) ---
+        // Determinar el día de inicio de semana operativa según los días libres del usuario
+        // (El día siguiente al último día libre consecutivo; ej. si libres son Vie[5] y Sáb[6], la semana inicia Dom[0])
+        function getWorkWeekStartDay(freeDays) {
+            if (!freeDays || freeDays.length === 0) return 1; // Lunes por defecto
+            for (let d = 0; d < 7; d++) {
+                const prevDay = (d + 6) % 7;
+                if (!freeDays.includes(d) && freeDays.includes(prevDay)) {
+                    return d;
+                }
+            }
+            return 1;
+        }
+
+        const weekStartDay = getWorkWeekStartDay(freeDaysList);
+
+        function getWorkWeekKey(dateObj) {
+            const d = new Date(dateObj);
+            const diff = (d.getDay() - weekStartDay + 7) % 7;
+            d.setDate(d.getDate() - diff);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        // 1. Analizar señales de cada semana operativa presente en el rango
+        const startObj = new Date(periodoConfig.startDate + 'T00:00:00');
+        const endObj = new Date(periodoConfig.endDate + 'T00:00:00');
+        const weekKeys = [];
+        const weekInfo = {};
+
+        let cursor = new Date(startObj);
+        while (cursor <= endObj) {
+            const wKey = getWorkWeekKey(cursor);
+            if (!weekInfo[wKey]) {
+                weekKeys.push(wKey);
+                weekInfo[wKey] = {
+                    count0103: 0,
+                    count0104: 0,
+                    count0108: 0,
+                    countMixta: 0, // 0131 o 0135
+                    workDaysCount: 0,
+                    resolvedShift: null // '1', '2' o '3'
+                };
+            }
+
+            const isFree = freeDaysList.includes(cursor.getDay());
+            const iso = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+            const rec = dailyMap[iso];
+
+            if (!isFree || rec) {
+                weekInfo[wKey].workDaysCount++;
+            }
+
+            if (rec) {
+                if (rec.items.some(i => i.code === '0103')) weekInfo[wKey].count0103++;
+                if (rec.items.some(i => i.code === '0104')) weekInfo[wKey].count0104++;
+                if (rec.items.some(i => i.code === '0131' || i.code === '0135')) weekInfo[wKey].countMixta++;
+                if (rec.items.some(i => i.code === '0108')) weekInfo[wKey].count0108++;
+            }
+            cursor.setDate(cursor.getDate() + 1);
+        }
+
+        // 2. Asignar turnos inequívocos por evidencia directa de la semana operativa
+        weekKeys.forEach(wKey => {
+            const w = weekInfo[wKey];
+            if (w.countMixta > 0) {
+                w.resolvedShift = '2'; // Turno 2 (Mixto)
+            } else if (w.count0103 > 0 && w.count0108 === 0) {
+                w.resolvedShift = '1'; // Turno 1 (Diurno)
+            } else if (w.count0104 > 0 && w.count0108 > 0) {
+                w.resolvedShift = '3'; // Turno 3 (Nocturno)
+            } else if (w.count0108 === 0 && w.workDaysCount > 0) {
+                // Semana laborable completa sin extras fijas 0108/0135 -> Turno 1 ordinario
+                w.resolvedShift = '1';
+            }
+        });
+
+        // 3. Regla de dos semanas consecutivas con código 0108 sin resolver -> Primera es Turno 3, segunda es Turno 2
+        for (let i = 0; i < weekKeys.length - 1; i++) {
+            const wCurr = weekInfo[weekKeys[i]];
+            const wNext = weekInfo[weekKeys[i + 1]];
+
+            if (wCurr.count0108 > 0 && wNext.count0108 > 0 && !wCurr.resolvedShift && !wNext.resolvedShift) {
+                wCurr.resolvedShift = '3';
+                wNext.resolvedShift = '2';
+            }
+        }
+
+        // 4. Propagar el ciclo (3 -> 2 -> 1 -> 3) solo a semanas que aún estén sin resolver
+        const nextShiftMap = { '3': '2', '2': '1', '1': '3' };
+        const prevShiftMap = { '2': '3', '1': '2', '3': '1' };
+
+        // Hacia adelante
+        for (let i = 0; i < weekKeys.length - 1; i++) {
+            const currShift = weekInfo[weekKeys[i]].resolvedShift;
+            if (currShift && !weekInfo[weekKeys[i + 1]].resolvedShift) {
+                weekInfo[weekKeys[i + 1]].resolvedShift = nextShiftMap[currShift];
+            }
+        }
+        // Hacia atrás
+        for (let i = weekKeys.length - 1; i > 0; i--) {
+            const currShift = weekInfo[weekKeys[i]].resolvedShift;
+            if (currShift && !weekInfo[weekKeys[i - 1]].resolvedShift) {
+                weekInfo[weekKeys[i - 1]].resolvedShift = prevShiftMap[currShift];
+            }
+        }
+
+        // 5. Asignar el turno resuelto a cada registro diario (respetando coberturas especiales)
         Object.keys(dailyMap).forEach(dateKey => {
             const d = dailyMap[dateKey];
-            const has0135 = d.items.some(i => i.code === '0135');
-            const has0131 = d.items.some(i => i.code === '0131');
-            const has0108 = d.items.some(i => i.code === '0108');
-            const has0104 = d.items.some(i => i.code === '0104');
-            const has0103 = d.items.some(i => i.code === '0103');
+            const dateObj = new Date(dateKey + 'T00:00:00');
+            const wKey = getWorkWeekKey(dateObj);
+            const weekShift = weekInfo[wKey] ? weekInfo[wKey].resolvedShift : null;
 
-            if (has0135 || has0131) d.inferredShift = '2';      // Turno 2 (Mixto)
-            else if (has0108) d.inferredShift = '2 / 3';       // Turno Mixto o Nocturno
-            else if (has0103) d.inferredShift = '1';           // Turno 1 (Diurno)
-            else if (has0104) d.inferredShift = '3';           // Turno 3 (Nocturno)
-            else d.inferredShift = 'Esp.';
+            const has0101Full = d.items.some(i => i.code === '0101' && i.hours === 8);
+
+            if (has0101Full && d.items.length === 1) {
+                d.inferredShift = 'Esp.';
+            } else if (weekShift) {
+                d.inferredShift = weekShift;
+            } else if (d.items.some(i => i.code === '0108')) {
+                d.inferredShift = '2 / 3';
+            } else if (d.items.some(i => i.code === '0103')) {
+                d.inferredShift = '1';
+            } else {
+                d.inferredShift = 'Esp.';
+            }
         });
+
+        // Guardar referencia global de semanas resueltas para los días sin extras
+        window.__resolvedWeekShifts = { weekInfo, getMondayKey: getWorkWeekKey };
 
         // Calcular dinero real usando las tarifas extraídas de la página 1
         let moneyTurnos = 0;
@@ -320,8 +435,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         <textarea class="audit-note hidden" rows="2" placeholder="Ej: Trabajé mi día libre y no lo reportaron."></textarea>
                     </div>
                 `;
-            } else {
-                // Día laborable sin horas extras en boleta -> Turno 1 (8 horas ordinarias)
+        } else {
+                // Día laborable sin horas extras en boleta -> Usa el turno resuelto de la semana (por defecto 1)
+                const { weekInfo, getMondayKey } = window.__resolvedWeekShifts || {};
+                const wKey = getMondayKey ? getMondayKey(current) : null;
+                const shiftForDay = (wKey && weekInfo[wKey] && weekInfo[wKey].resolvedShift)
+                    ? weekInfo[wKey].resolvedShift
+                    : '1';
+
                 cell.className = 'day-cell';
                 cell.innerHTML = `
                     <div>
@@ -332,7 +453,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="day-metrics">
                             <div class="metric-box">
                                 <span class="metric-label">Turno</span>
-                                <span class="metric-val">1</span>
+                                <span class="metric-val">${shiftForDay}</span>
                             </div>
                             <div class="metric-box">
                                 <span class="metric-label">Horas</span>
@@ -340,7 +461,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             </div>
                         </div>
                         <div class="day-breakdown">
-                            <div class="code-pill code-default" title="Jornada ordinaria diurna sin extras reportadas">
+                            <div class="code-pill code-default" title="Jornada ordinaria sin extras reportadas">
                                 <span>Jornada ordinaria</span>
                                 <strong>8h</strong>
                             </div>
@@ -357,6 +478,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 `;
             }
         }
+        
         calendarGrid.appendChild(cell);
         current.setDate(current.getDate() + 1);
     }
